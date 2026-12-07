@@ -12,7 +12,8 @@ import type { Request, Response } from 'express';
 import { z } from 'zod';
 import { AuthService } from './auth.service.js';
 import type { AuthUser } from './auth.types.js';
-import { CurrentUser, Public, Roles } from './decorators.js';
+import { CurrentUser, Public } from './decorators.js';
+import { parseBody } from '../common/validate.js';
 
 const loginSchema = z.object({
   email: z.string().email(),
@@ -25,6 +26,17 @@ const signupSchema = z.object({
   email: z.string().email(),
   password: z.string().min(8).max(72),
 });
+
+const changePasswordSchema = z
+  .object({
+    currentPassword: z.string().min(1),
+    newPassword: z.string().min(8).max(72),
+  })
+  .refine((v) => v.currentPassword !== v.newPassword, {
+    message: 'New password must be different from the current one',
+    path: ['newPassword'],
+  });
+
 
 const ACCESS_COOKIE = 'fieldos_access';
 const REFRESH_COOKIE = 'fieldos_refresh';
@@ -121,11 +133,21 @@ export class AuthController {
     return { user: await this.auth.getProfile(current.id) };
   }
 
-  // Temporary, only here to test role checks. Removed in step 1.5.
-  @Get('admin-ping')
-  @Roles('org_admin')
-  adminPing() {
-    return { ok: true };
+  @Post('change-password')
+  @HttpCode(200)
+  async changePassword(
+    @CurrentUser() current: AuthUser,
+    @Body() body: unknown,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const input = parseBody(changePasswordSchema, body);
+    const { accessToken, refreshToken, user } = await this.auth.changePassword(
+      current.id,
+      input.currentPassword,
+      input.newPassword,
+    );
+    this.setCookies(res, accessToken, refreshToken);
+    return { user };
   }
 
   private setCookies(res: Response, access: string, refresh: string) {
