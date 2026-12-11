@@ -12,7 +12,11 @@ import type { Request, Response } from 'express';
 import { z } from 'zod';
 import { AuthService } from './auth.service.js';
 import type { AuthUser } from './auth.types.js';
-import { CurrentUser, Public } from './decorators.js';
+import {
+  AllowPendingPasswordChange,
+  CurrentUser,
+  Public,
+} from './decorators.js';
 import { parseBody } from '../common/validate.js';
 
 const loginSchema = z.object({
@@ -127,6 +131,8 @@ export class AuthController {
     res.clearCookie(REFRESH_COOKIE, { path: '/auth' });
     return { ok: true };
   }
+  
+  @AllowPendingPasswordChange()
 
   @Get('me')
   async me(@CurrentUser() current: AuthUser) {

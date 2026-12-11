@@ -29,4 +29,5 @@ Stock audit module, industry templates for other sectors.
 - State machine and permissions are written down before they are coded.
 - Every phase ends with something runnable.
 - Small branches and PRs. Tests are written in the same phase as the feature.
+- a feature isn't finished until its important actions are recorded in the audit log and covered by a test.
 - Anything cut goes here as "later".

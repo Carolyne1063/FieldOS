@@ -211,7 +211,7 @@ export class AuthService {
       entityType: 'user',
       entityId: updated.id,
     });
-    
+
     return this.issueTokens(updated);
   }
 
@@ -238,6 +238,8 @@ export class AuthService {
       sub: user.id,
       org: user.organizationId,
       role: user.role,
+      mcp: user.mustChangePassword,
+
     });
 
     const refreshToken = randomBytes(48).toString('base64url');
