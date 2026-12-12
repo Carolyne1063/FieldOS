@@ -138,7 +138,7 @@ export class AuthController {
   async me(@CurrentUser() current: AuthUser) {
     return { user: await this.auth.getProfile(current.id) };
   }
-
+  @AllowPendingPasswordChange()
   @Post('change-password')
   @HttpCode(200)
   async changePassword(

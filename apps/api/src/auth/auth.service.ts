@@ -9,9 +9,9 @@ import { JwtService } from '@nestjs/jwt';
 import { and, eq, gt, isNull } from 'drizzle-orm';
 import bcrypt from 'bcryptjs';
 import { createHash, randomBytes } from 'node:crypto';
+import { AuditService } from '../audit/audit.service.js';
 import { DRIZZLE, type Database } from '../db/db.module.js';
 import { organizations, refreshTokens, users } from '../db/schema.js';
-import { AuditService } from '../audit/audit.service.js';
 
 type User = typeof users.$inferSelect;
 
@@ -34,7 +34,7 @@ function slugify(name: string): string {
 
 @Injectable()
 export class AuthService {
-    constructor(
+  constructor(
     @Inject(DRIZZLE) private readonly db: Database,
     private readonly jwt: JwtService,
     private readonly audit: AuditService,
@@ -81,6 +81,7 @@ export class AuthService {
 
       return created;
     });
+
     await this.audit.record({
       organizationId: user.organizationId,
       actorUserId: user.id,
@@ -107,6 +108,15 @@ export class AuthService {
     if (!user || !passwordOk || !user.isActive) {
       throw new UnauthorizedException('Invalid email or password');
     }
+
+    await this.audit.record({
+      organizationId: user.organizationId,
+      actorUserId: user.id,
+      action: 'auth.login',
+      entityType: 'user',
+      entityId: user.id,
+    });
+
     return this.issueTokens(user);
   }
 
@@ -137,13 +147,6 @@ export class AuthService {
       .update(refreshTokens)
       .set({ revokedAt: new Date() })
       .where(eq(refreshTokens.id, row.id));
-    await this.audit.record({
-      organizationId: user.organizationId,
-      actorUserId: user.id,
-      action: 'auth.login',
-      entityType: 'user',
-      entityId: user.id,
-    });
 
     return this.issueTokens(user);
   }
@@ -156,25 +159,7 @@ export class AuthService {
       .where(eq(refreshTokens.tokenHash, hashToken(rawToken)));
   }
 
-    async getProfile(userId: string) {
-    const [user] = await this.db
-      .select()
-      .from(users)
-      .where(eq(users.id, userId))
-      .limit(1);
-    if (!user || !user.isActive) throw new UnauthorizedException();
-
-    return {
-      id: user.id,
-      name: user.name,
-      email: user.email,
-      role: user.role,
-      organizationId: user.organizationId,
-      mustChangePassword: user.mustChangePassword,
-    };
-  }
-  
-    async changePassword(
+  async changePassword(
     userId: string,
     currentPassword: string,
     newPassword: string,
@@ -204,6 +189,7 @@ export class AuthService {
       .where(
         and(eq(refreshTokens.userId, userId), isNull(refreshTokens.revokedAt)),
       );
+
     await this.audit.record({
       organizationId: updated.organizationId,
       actorUserId: updated.id,
@@ -213,6 +199,24 @@ export class AuthService {
     });
 
     return this.issueTokens(updated);
+  }
+
+  async getProfile(userId: string) {
+    const [user] = await this.db
+      .select()
+      .from(users)
+      .where(eq(users.id, userId))
+      .limit(1);
+    if (!user || !user.isActive) throw new UnauthorizedException();
+
+    return {
+      id: user.id,
+      name: user.name,
+      email: user.email,
+      role: user.role,
+      organizationId: user.organizationId,
+      mustChangePassword: user.mustChangePassword,
+    };
   }
 
   private async uniqueSlug(name: string): Promise<string> {
@@ -239,7 +243,6 @@ export class AuthService {
       org: user.organizationId,
       role: user.role,
       mcp: user.mustChangePassword,
-
     });
 
     const refreshToken = randomBytes(48).toString('base64url');
