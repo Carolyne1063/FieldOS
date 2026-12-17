@@ -1,7 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { AuthShell } from '../../../components/auth-shell';
 import {
   Alert,
@@ -22,10 +22,11 @@ export default function ChangePasswordPage() {
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
-  useEffect(() => {
+    useEffect(() => {
+    if (signingOut.current) return;
     if (status === 'anonymous') router.replace('/login');
   }, [status, router]);
-
+  const signingOut = useRef(false);
   if (status !== 'authenticated' || !user) return <FullPageLoader />;
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
@@ -53,9 +54,10 @@ export default function ChangePasswordPage() {
     }
   }
 
-  async function onSignOut() {
+      async function onSignOut() {
+    signingOut.current = true;
     await logout();
-    router.replace('/login');
+    window.location.assign('/login');
   }
 
   return (

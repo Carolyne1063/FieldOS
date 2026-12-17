@@ -249,3 +249,45 @@
     transition: none;
   }
 }
+
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes flash-border {
+  from {
+    border-color: var(--accent);
+  }
+  to {
+    border-color: var(--line);
+  }
+}
+
+@layer components {
+  .card-in {
+    animation: rise 0.45s ease-out backwards;
+  }
+  .card-new {
+    animation:
+      rise 0.45s ease-out backwards,
+      flash-border 1.8s ease-out both;
+  }
+  .pop-in {
+    animation: pop 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card-in,
+  .card-new,
+  .pop-in {
+    animation: none;
+  }
+}

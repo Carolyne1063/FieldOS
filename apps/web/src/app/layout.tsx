@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { Geist, Geist_Mono } from 'next/font/google';
 import type { ReactNode } from 'react';
-import { ThemeProvider } from 'next-themes';
+import { ThemeProvider } from '../components/theme-provider';
 import './globals.css';
 
 const geistSans = Geist({ variable: '--font-geist-sans', subsets: ['latin'] });
@@ -27,7 +27,8 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <ThemeProvider
           attribute="data-theme"
           defaultTheme="dark"
-          enableSystem={false}        >
+          enableSystem={false}
+        >
           {children}
         </ThemeProvider>
       </body>

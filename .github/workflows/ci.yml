@@ -8,6 +8,20 @@ on:
 jobs:
   check:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: fieldos
+          POSTGRES_PASSWORD: fieldos_dev_password
+          POSTGRES_DB: fieldos
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U fieldos -d fieldos"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -18,4 +32,5 @@ jobs:
       - run: npm run build -w @fieldos/shared
       - run: npm run lint
       - run: npm run test
+      - run: npm run test:e2e -w api
       - run: npm run build
